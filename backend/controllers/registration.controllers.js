@@ -2,7 +2,6 @@ import crypto from "crypto";
 import Razorpay from "razorpay";
 import { Registration } from "../models/registration.model.js";
 
-
 export const createOrder = async (req, res) => {
   try {
     const { totalAmount } = req.body;
@@ -29,7 +28,6 @@ export const createOrder = async (req, res) => {
   }
 };
 
-
 export const verifyAndRegister = async (req, res) => {
   try {
     const {
@@ -54,6 +52,17 @@ export const verifyAndRegister = async (req, res) => {
       return res.status(400).json({ message: "Payment signature verification failed" });
     }
 
+    const incomingEventIds = events.map((e) => e.eventId);
+    const alreadyRegistered = await Registration.findOne({
+      user: userId,
+      paymentStatus: "PAID",
+      "events.eventId": { $in: incomingEventIds },
+    });
+
+    if (alreadyRegistered) {
+      return res.status(409).json({ message: "You already hold a pass for one or more selected events." });
+    }
+
     const registration = await Registration.create({
       user: userId,
       events,
@@ -73,7 +82,6 @@ export const verifyAndRegister = async (req, res) => {
   }
 };
 
-
 export const getUserRegistrations = async (req, res) => {
   try {
     const { userId } = req.params;
@@ -86,7 +94,6 @@ export const getUserRegistrations = async (req, res) => {
     return res.status(500).json({ message: "Failed to fetch registrations" });
   }
 };
-
 
 export const getLiveSeatCounts = async (req, res) => {
   try {
@@ -113,7 +120,6 @@ export const getLiveSeatCounts = async (req, res) => {
   }
 };
 
-
 export const claimFreePass = async (req, res) => {
   try {
     const { userId, event } = req.body;
@@ -122,7 +128,6 @@ export const claimFreePass = async (req, res) => {
       return res.status(400).json({ message: "userId and event details are required" });
     }
 
-    
     const existing = await Registration.findOne({
       user: userId,
       paymentStatus: "PAID",
@@ -159,12 +164,3 @@ export const claimFreePass = async (req, res) => {
     return res.status(500).json({ message: "Failed to claim free pass" });
   }
 };
-
-const alreadyRegistered = await Registration.findOne({
-  user: userId,
-  paymentStatus: "PAID",
-  "events.eventId": { $in: incomingEventIds },
-});
-if (alreadyRegistered) {
-  return res.status(409).json({ message: "You already hold a pass for one or more selected events." });
-}
