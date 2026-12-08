@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { GoogleLogin } from "@react-oauth/google";
 
+const rawApiUrl = (import.meta.env.VITE_API_URL || "http://localhost:3000/api/v1").replace(/\/+$/, "");
+const GOOGLE_AUTH_URL = rawApiUrl.endsWith("/api/v1")
+  ? `${rawApiUrl}/auth/google`
+  : `${rawApiUrl}/api/v1/auth/google`;
+
 function GoogleAuth({ onLoginSuccess, text = "signin_with" }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -10,7 +15,7 @@ function GoogleAuth({ onLoginSuccess, text = "signin_with" }) {
     setError("");
 
     try {
-      const res = await fetch("http://localhost:8000/api/v1/auth/google", {
+      const res = await fetch(GOOGLE_AUTH_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token: credentialResponse.credential }),
